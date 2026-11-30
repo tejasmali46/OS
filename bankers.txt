@@ -1,0 +1,156 @@
+// Banker's Algorithm
+// It checks whether the system is in a SAFE state or UNSAFE state.
+
+#include <stdio.h>
+
+int main()
+{
+    // n = number of processes
+    // m = number of different resource types
+    int n, m;
+
+    // alloc[i][j] = resources currently allocated to process i
+    // max[i][j] = maximum resources required by process i
+    // need[i][j] = remaining resources needed by process i
+    int alloc[10][10], max[10][10], need[10][10];
+
+    // avail[] = resources currently available in the system
+    // work[] = temporary copy of available resources used for checking
+    // finish[] = tells whether a process has completed or not
+    // Initially, all processes are marked as not completed (0)
+    int avail[10], work[10], finish[10] = {0};
+
+    // safe[] stores the order in which processes can safely complete
+    // count stores how many processes have completed
+    int safe[10], count = 0;
+
+    // i, j are loop variables; found checks if a process can execute
+    int i, j, found;
+
+    // Take the total number of processes from the user
+    printf("Enter number of processes: ");
+    scanf("%d", &n);
+
+    // Take the total number of resource types from the user
+    printf("Enter number of resources: ");
+    scanf("%d", &m);
+
+    // Take the Allocation Matrix as input
+    // It tells how many resources each process already has
+    printf("Enter Allocation Matrix:\n");
+
+    for(i = 0; i < n; i++)
+        for(j = 0; j < m; j++)
+            scanf("%d", &alloc[i][j]);
+
+    // Take the Maximum Matrix as input
+    // It tells the maximum resources each process may require
+    printf("Enter Maximum Matrix:\n");
+
+    for(i = 0; i < n; i++)
+        for(j = 0; j < m; j++)
+            scanf("%d", &max[i][j]);
+
+    // Calculate the Need Matrix
+    // Need = Maximum - Allocation
+    // It tells how many more resources each process still requires
+    printf("Need Matrix:\n");
+
+    for(i = 0; i < n; i++)
+    {
+        for(j = 0; j < m; j++)
+        {
+            need[i][j] = max[i][j] - alloc[i][j];
+
+            // Display the calculated need of each resource
+            printf("%d ", need[i][j]);
+        }
+        printf("\n");  // Move to the next row
+    }
+
+    // Take the currently available resources as input
+    printf("Enter Available Resources:\n");
+
+    for(j = 0; j < m; j++)
+    {
+        scanf("%d", &avail[j]);
+
+        // Copy available resources into work
+        // We use work for checking without changing the original avail
+        work[j] = avail[j];
+    }
+
+    // Banker's Safety Algorithm starts here
+    // Continue until all processes are completed
+    while(count < n)
+    {
+        // Initially assume that no process can execute in this round
+        found = 0;
+
+        // Check every process one by one
+        for(i = 0; i < n; i++)
+        {
+            // Check only those processes that are not yet completed
+            if(finish[i] == 0)
+            {
+                // Check whether the available resources are enough
+                // for this process to complete
+                for(j = 0; j < m; j++)
+                {
+                    // If required resources are greater than available
+                    // resources, this process cannot execute right now
+                    if(need[i][j] > work[j])
+                        break;
+                }
+
+                // If j == m, it means all resource requirements
+                // of this process can be satisfied
+                if(j == m)
+                {
+                    // Assume this process completes successfully.
+                    // After completion, it releases its allocated resources
+                    // Add those released resources back to work
+                    for(j = 0; j < m; j++)
+                        work[j] += alloc[i][j];
+
+                    // Store this process in the safe sequence
+                    safe[count] = i;
+
+                    // Increase the number of completed processes
+                    count++;
+
+                    // Mark this process as completed
+                    finish[i] = 1;
+
+                    // A process was successfully found in this round
+                    found = 1;
+                }
+            }
+        }
+
+        // If no unfinished process could execute,
+        // the system cannot find a safe sequence
+        if(found == 0)
+            break;
+    }
+
+    // If all processes completed, the system is in a SAFE state
+    if(count == n)
+    {
+        printf("\nSystem is in SAFE state\n");
+
+        // Display the order in which processes can safely execute
+        printf("Safe Sequence: ");
+
+        for(i = 0; i < n; i++)
+            printf("P%d ", safe[i]);
+    }
+    else
+    {
+        // If even one process could not complete,
+        // this algorithm did not find a safe sequence
+        printf("\nSystem is in UNSAFE state");
+    }
+
+    return 0;  // End the program successfully
+}

@@ -1,0 +1,134 @@
+// Optimal Page Replacement Algorithm
+// It replaces the page whose next use is farthest in the future.
+
+#include <iostream>
+using namespace std;
+
+int main() {
+
+    // n = total number of pages
+    // f = total number of memory frames
+    // fault = counts the total number of page faults
+    int n, f, fault = 0;
+
+    // Take the total number of pages from the user
+    cout << "Enter number of pages: ";
+    cin >> n;
+
+    // Array to store the page reference string
+    // It stores the order in which pages are requested
+    int pages[n];
+
+    // Take all page numbers as input
+    cout << "Enter page reference string: ";
+    for (int i = 0; i < n; i++)
+        cin >> pages[i];
+
+    // Take the number of available memory frames
+    cout << "Enter number of frames: ";
+    cin >> f;
+
+    // Array to store pages currently present in memory
+    int frames[f];
+
+    // Initially, all frames are empty
+    // -1 represents an empty frame
+    for (int i = 0; i < f; i++)
+        frames[i] = -1;
+
+    // Display the output table headings
+    cout << "\nPage\tFrames\t\tStatus\n";
+
+    // Process each requested page one by one
+    for (int i = 0; i < n; i++) {
+
+        // Initially assume that the requested page is not in memory
+        bool found = false;
+
+        // Check whether the requested page is already present in frames
+        for (int j = 0; j < f; j++) {
+
+            // If the requested page matches a page in memory
+            if (frames[j] == pages[i]) {
+
+                // Page is already present, so it is a HIT
+                found = true;
+
+                // No need to check the remaining frames
+                break;
+            }
+        }
+
+        // If the requested page is not present, a page fault occurs
+        if (!found) {
+
+            // replace = stores the frame position to be replaced
+            // farthest = stores the farthest next-use position found
+            // Initially, both are set to -1
+            int replace = -1, farthest = -1;
+
+            // Check every frame to decide which page should be replaced
+            for (int j = 0; j < f; j++) {
+
+                // If an empty frame is available, use it first
+                if (frames[j] == -1) {
+                    replace = j;
+
+                    // Empty frame found, so no replacement is needed
+                    break;
+                }
+
+                // k is used to search for the next use of the current page
+                int k;
+
+                // Search the remaining reference string
+                // Start from i + 1 because the current page is already being processed
+                for (k = i + 1; k < n; k++) {
+
+                    // Check when the page currently in this frame
+                    // will be requested again in the future
+                    if (pages[k] == frames[j])
+                        break;
+                }
+
+                // If k is greater, the page will be used farther in the future
+                // So it becomes a better candidate for replacement
+                if (k > farthest) {
+                    farthest = k;
+
+                    // Remember the frame containing that page
+                    replace = j;
+                }
+            }
+
+            // Replace the selected page with the newly requested page
+            frames[replace] = pages[i];
+
+            // Increase the total number of page faults
+            fault++;
+        }
+
+        // Display the currently requested page
+        cout << pages[i] << "\t";
+
+        // Display the current contents of all memory frames
+        for (int j = 0; j < f; j++) {
+
+            // Display dash if the frame is empty
+            if (frames[j] == -1)
+                cout << "- ";
+
+            // Otherwise, display the page stored in that frame
+            else
+                cout << frames[j] << " ";
+        }
+
+        // Display HIT if page was found, otherwise display FAULT
+        cout << "\t" << (found ? "HIT" : "FAULT") << endl;
+    }
+
+    // Display the total number of page faults
+    cout << "\nTotal Page Faults = " << fault;
+
+    return 0;  // Successfully terminate the program
+}

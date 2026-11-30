@@ -1,0 +1,90 @@
+File and Directory Operations
+
+
+#!/bin/bash
+
+while true
+do
+    echo "----- FILE MENU -----"
+    echo "1. List files"
+    echo "2. Create file"
+    echo "3. Rename file"
+    echo "4. Delete file"
+    echo "5. Display contents"
+    echo "6. Count lines"
+    echo "7. Copy file"
+    echo "8. Move file"
+    echo "9. Create directory"
+    echo "10. Delete directory"
+    echo "11. Exit"
+
+    read -p "Enter choice: " ch
+
+    case $ch in
+        1)
+            ls -l
+            ;;
+        2)
+            read -p "Enter file name: " f
+            touch "$f"
+            echo "File created"
+            ;;
+        3)
+            read -p "Enter old name: " old
+            read -p "Enter new name: " new
+            mv "$old" "$new"
+            echo "File renamed"
+            ;;
+        4)
+            read -p "Enter file name: " f
+            rm "$f"
+            echo "File deleted"
+            ;;
+        5)
+            read -p "Enter file name: " f
+            cat "$f"
+            ;;
+        6)
+            read -p "Enter file name: " f
+            wc -l "$f"
+            ;;
+        7)
+            read -p "Enter source file: " a
+            read -p "Enter destination: " b
+            cp "$a" "$b"
+            echo "File copied"
+            ;;
+        8)
+            read -p "Enter file name: " a
+            read -p "Enter destination: " b
+            mv "$a" "$b"
+            echo "File moved"
+            ;;
+        9)
+            read -p "Enter directory name: " d
+            mkdir "$d"
+            echo "Directory created"
+            ;;
+        10)
+            read -p "Enter directory name: " d
+            rmdir "$d"
+            echo "Directory deleted"
+            ;;
+        11)
+            exit
+            ;;
+        *)
+            echo "Invalid choice"
+            ;;
+    esac
+done
+
+mkdir OS_Practicals
+
+cd OS_Practicals
+
+nano file_operations.sh
+
+chmod +x file_operations.sh
+
+./file_operations.sh

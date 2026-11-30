@@ -1,0 +1,238 @@
+// Round Robin (RR) CPU Scheduling Algorithm
+// Each process gets a fixed amount of CPU time called Time Quantum.
+// If a process is not completed within that time, it goes back to the ready queue.
+
+#include <iostream>
+using namespace std;
+
+int main() {
+
+    // n = total number of processes
+    // tq = Time Quantum (maximum CPU time given in one turn)
+    int n, tq;
+
+    // Ask the user to enter the number of processes
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    // at[] = Arrival Time of each process
+    // bt[] = Original Burst Time of each process
+    // rt[] = Remaining Burst Time of each process
+    // ct[] = Completion Time of each process
+    int at[20], bt[20], rt[20], ct[20];
+
+    // tat[] = Turnaround Time
+    // wt[] = Waiting Time
+    // start[] = First time each process gets CPU
+    int tat[20], wt[20], start[20];
+
+    // first[] checks whether a process has received CPU for the first time
+    // Initially, all processes are marked as not started (0)
+    int first[20] = {0};
+
+    // -------------------- INPUT --------------------
+
+    for (int i = 0; i < n; i++) {
+
+        // Take Arrival Time and Burst Time of each process
+        cout << "Enter Arrival Time and Burst Time of P" << i + 1 << ": ";
+        cin >> at[i] >> bt[i];
+
+        // Initially, remaining time is equal to original Burst Time
+        rt[i] = bt[i];
+    }
+
+    // Take the Time Quantum from the user
+    cout << "Enter Time Quantum: ";
+    cin >> tq;
+
+    // Time Quantum must be greater than zero
+    // Otherwise, the scheduling algorithm cannot execute properly
+    if (tq <= 0) {
+        cout << "Time Quantum must be positive.";
+        return 1;  // Stop the program if the value is invalid
+    }
+
+    // -------------------- READY QUEUE --------------------
+
+    // queue[] stores the indexes of processes waiting for CPU
+    // Maximum queue capacity is 1000
+    int queue[1000];
+
+    // front = position from where the next process will be removed
+    // rear = position where the next process will be inserted
+    int front = 0, rear = 0;
+
+    // time = current CPU time
+    // count = number of processes that have completed execution
+    int time = 0, count = 0;
+
+    // visited[] checks whether a process has already been added to the queue
+    // 0 = not added, 1 = already added
+    int visited[20] = {0};
+
+    // -------------------- ADD PROCESSES ARRIVING AT TIME 0 --------------------
+
+    // Check all processes that arrive at time 0
+    for (int i = 0; i < n; i++) {
+
+        if (at[i] == 0) {
+
+            // Add the process index to the ready queue
+            queue[rear++] = i;
+
+            // Mark this process as already added to the queue
+            visited[i] = 1;
+        }
+    }
+
+    // Continue scheduling until all processes are completed
+    while (count < n) {
+
+        // -------------------- CHECK IF READY QUEUE IS EMPTY --------------------
+
+        // If front == rear, there are no processes waiting in the queue
+        if (front == rear) {
+
+            // CPU remains idle, so increase the current time
+            time++;
+
+            // Check whether any new process has arrived
+            for (int i = 0; i < n; i++) {
+
+                // Add newly arrived processes that have not entered the queue
+                if (at[i] <= time && visited[i] == 0) {
+
+                    queue[rear++] = i;
+
+                    // Mark the process as added
+                    visited[i] = 1;
+                }
+            }
+
+            // Go back to the beginning of the loop
+            continue;
+        }
+
+        // -------------------- SELECT NEXT PROCESS --------------------
+
+        // Remove the next process from the front of the ready queue
+        // queue[front++] gives its index and moves front forward
+        int current = queue[front++];
+
+        // -------------------- STORE FIRST EXECUTION TIME --------------------
+
+        // Check whether this process is getting CPU for the first time
+        if (first[current] == 0) {
+
+            // Store the time when this process first starts execution
+            start[current] = time;
+
+            // Mark that the process has started
+            first[current] = 1;
+        }
+
+        // -------------------- CALCULATE EXECUTION TIME --------------------
+
+        // execute stores how long the current process will run in this turn
+        int execute;
+
+        // If remaining time is smaller than Time Quantum,
+        // execute only the remaining time
+        if (rt[current] < tq)
+            execute = rt[current];
+
+        // Otherwise, execute for the full Time Quantum
+        else
+            execute = tq;
+
+        // Increase current CPU time by the execution time
+        time = time + execute;
+
+        // Decrease the remaining Burst Time of the current process
+        rt[current] = rt[current] - execute;
+
+        // -------------------- ADD NEWLY ARRIVED PROCESSES --------------------
+
+        // Check if any new processes arrived during the execution
+        for (int i = 0; i < n; i++) {
+
+            // Add each newly arrived process only once
+            if (at[i] <= time && visited[i] == 0) {
+
+                // Insert the process into the ready queue
+                queue[rear++] = i;
+
+                // Mark it as already added
+                visited[i] = 1;
+            }
+        }
+
+        // -------------------- CHECK PROCESS COMPLETION --------------------
+
+        // If remaining Burst Time becomes 0, the process is completed
+        if (rt[current] == 0) {
+
+            // Store the Completion Time of the process
+            ct[current] = time;
+
+            // Increase the number of completed processes
+            count++;
+        }
+
+        // If the process is not completed, put it back at the end of the queue
+        else {
+            queue[rear++] = current;
+        }
+    }
+
+    // -------------------- CALCULATE AND DISPLAY RESULTS --------------------
+
+    // Variables to calculate average Waiting, Turnaround and Response Times
+    float avgWT = 0, avgTAT = 0, avgRT = 0;
+
+    // Display the output table headings
+    cout << "\nProcess\tAT\tBT\tCT\tTAT\tWT\tRT\n";
+
+    // Calculate and display details of every process
+    for (int i = 0; i < n; i++) {
+
+        // Turnaround Time = Completion Time - Arrival Time
+        tat[i] = ct[i] - at[i];
+
+        // Waiting Time = Turnaround Time - Burst Time
+        wt[i] = tat[i] - bt[i];
+
+        // Response Time = First Starting Time - Arrival Time
+        int response = start[i] - at[i];
+
+        // Display process number and its scheduling information
+        cout << "P" << i + 1 << "\t"
+             << at[i] << "\t"
+             << bt[i] << "\t"
+             << ct[i] << "\t"
+             << tat[i] << "\t"
+             << wt[i] << "\t"
+             << response << endl;
+
+        // Add current process's Waiting Time to the total
+        avgWT += wt[i];
+
+        // Add current process's Turnaround Time to the total
+        avgTAT += tat[i];
+
+        // Add current process's Response Time to the total
+        avgRT += response;
+    }
+
+    // Calculate and display Average Waiting Time
+    cout << "\nAverage Waiting Time: " << avgWT / n;
+
+    // Calculate and display Average Turnaround Time
+    cout << "\nAverage Turnaround Time: " << avgTAT / n;
+
+    // Calculate and display Average Response Time
+    cout << "\nAverage Response Time: " << avgRT / n;
+
+    return 0;  // Successfully terminate the program
+}

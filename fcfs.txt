@@ -1,0 +1,140 @@
+// FCFS (First Come First Serve) CPU Scheduling Algorithm
+// The process that arrives first gets executed first.
+
+#include <iostream>
+using namespace std;
+
+int main() {
+
+    // n stores the total number of processes
+    int n;
+
+    // Ask the user how many processes are present
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    // Arrays used to store process scheduling information
+    int at[20], bt[20], ct[20], tat[20], wt[20], rt[20];
+
+    // start[] stores the time at which each process starts execution
+    // p[] stores the original process number (P1, P2, P3...)
+    int start[20], p[20];
+
+    // -------------------- INPUT --------------------
+
+    for (int i = 0; i < n; i++) {
+
+        // Give each process its original process number
+        // For example: P1, P2, P3...
+        p[i] = i + 1;
+
+        // Take Arrival Time (AT) and Burst Time (BT) as input
+        cout << "Enter Arrival Time and Burst Time of P" << p[i] << ": ";
+        cin >> at[i] >> bt[i];
+    }
+
+    // -------------------- SORTING --------------------
+
+    // Sort processes according to Arrival Time
+    // The process with the smallest arrival time comes first
+    // Bubble Sort is used for sorting
+
+    for (int i = 0; i < n - 1; i++) {
+        for (int j = 0; j < n - i - 1; j++) {
+
+            // If the current process arrives later than the next process,
+            // exchange their positions
+            if (at[j] > at[j + 1]) {
+
+                // Swap Arrival Times
+                swap(at[j], at[j + 1]);
+
+                // Swap Burst Times so they stay with the correct process
+                swap(bt[j], bt[j + 1]);
+
+                // Swap process numbers to maintain their original identity
+                swap(p[j], p[j + 1]);
+            }
+        }
+    }
+
+    // -------------------- FCFS SCHEDULING --------------------
+
+    // time represents the current CPU time
+    // Initially, the CPU is available at time 0
+    int time = 0;
+
+    for (int i = 0; i < n; i++) {
+
+        // If the next process has not arrived yet,
+        // CPU waits until that process arrives
+        if (time < at[i])
+            time = at[i];
+
+        // Store the starting time of the current process
+        start[i] = time;
+
+        // Completion Time = Starting Time + Burst Time
+        // It tells when the process finishes execution
+        ct[i] = time + bt[i];
+
+        // Turnaround Time = Completion Time - Arrival Time
+        // Total time spent by a process in the system
+        tat[i] = ct[i] - at[i];
+
+        // Waiting Time = Turnaround Time - Burst Time
+        // Total time the process waits before getting CPU
+        wt[i] = tat[i] - bt[i];
+
+        // Response Time = First Starting Time - Arrival Time
+        // Time taken before the process gets CPU for the first time
+        rt[i] = start[i] - at[i];
+
+        // Update current time to the completion time
+        // The next process can execute after this process finishes
+        time = ct[i];
+    }
+
+    // -------------------- DISPLAY RESULT --------------------
+
+    // Variables to calculate average waiting, turnaround and response time
+    // float is used because averages can contain decimal values
+    float avgWT = 0, avgTAT = 0, avgRT = 0;
+
+    // Display the headings of the output table
+    cout << "\nProcess\tAT\tBT\tCT\tTAT\tWT\tRT\n";
+
+    for (int i = 0; i < n; i++) {
+
+        // Display details of each process
+        // p[i] shows the original process number
+        // \t adds spacing between columns
+        cout << "P" << p[i] << "\t"
+             << at[i] << "\t"
+             << bt[i] << "\t"
+             << ct[i] << "\t"
+             << tat[i] << "\t"
+             << wt[i] << "\t"
+             << rt[i] << endl;
+
+        // Add each process's waiting time to the total
+        avgWT += wt[i];
+
+        // Add each process's turnaround time to the total
+        avgTAT += tat[i];
+
+        // Add each process's response time to the total
+        avgRT += rt[i];
+    }
+
+    // Calculate and display average Waiting Time
+    cout << "\nAverage Waiting Time: " << avgWT / n;
+
+    // Calculate and display average Turnaround Time
+    cout << "\nAverage Turnaround Time: " << avgTAT / n;
+
+    // Calculate and display average Response Time
+    cout << "\nAverage Response Time: " << avgRT / n;
+
+    return 0;  // Successfully end the program
+}

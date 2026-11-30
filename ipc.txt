@@ -1,0 +1,140 @@
+// Pipe IPC (Inter-Process Communication)
+// This program sends a message from the Child Process to the Parent Process
+// using an unnamed pipe.
+
+#include <stdio.h>      // Provides printf() and other input/output functions
+#include <stdlib.h>     // Provides exit()
+#include <unistd.h>     // Provides pipe(), fork(), read(), write(), close(), sleep(), getpid()
+#include <sys/wait.h>   // Provides wait() to make the parent wait for the child
+#include <string.h>     // Provides strlen() to calculate string length
+
+int main()
+{
+    // pid stores the value returned by fork()
+    // It helps us identify whether the code is running in parent or child
+    pid_t pid;
+
+    // fd is an array of two file descriptors used by the pipe
+    // fd[0] = Read end of the pipe
+    // fd[1] = Write end of the pipe
+    int fd[2];
+
+    // This is the message that the child process will send to the parent
+    char message[] = "Hello from Child Process!";
+
+    // This buffer will store the message received by the parent
+    char buffer[100];
+
+    // Display that the parent process has started
+    printf("Parent process started.\n");
+
+    // -------------------- CREATE PIPE --------------------
+
+    // pipe() creates a communication channel between processes
+    // It returns 0 if successful and -1 if pipe creation fails
+    if (pipe(fd) == -1)
+    {
+        printf("Pipe creation failed.\n");
+        return 1;  // Stop the program if pipe creation fails
+    }
+
+    // -------------------- CREATE CHILD PROCESS --------------------
+
+    // fork() creates a new process called the Child Process
+    // Both parent and child continue execution from this point
+    pid = fork();
+
+    // If fork() returns a negative value, process creation failed
+    if (pid < 0)
+    {
+        printf("Process creation failed.\n");
+        return 1;
+    }
+
+    // If fork() returns 0, this code runs inside the Child Process
+    else if (pid == 0)
+    {
+        // -------------------- CHILD PROCESS --------------------
+
+        // Child does not need to read from the pipe
+        // So close the read end (fd[0])
+        close(fd[0]);
+
+        // Display that the child process has been created
+        printf("Child process created.\n");
+
+        // getpid() returns the ID of the currently running process
+        printf("Child PID: %d\n", getpid());
+
+        // Pause the child process for 3 seconds
+        // This is only to demonstrate the delay
+        printf("Child is sleeping for 3 seconds...\n");
+        sleep(3);
+
+        // -------------------- SEND MESSAGE --------------------
+
+        // write() sends the message into the pipe
+        // fd[1] is the write end of the pipe
+        // message contains the data to send
+        // strlen(message) + 1 also sends the ending '\0' character
+        write(fd[1], message, strlen(message) + 1);
+
+        // Display that the child has sent the message
+        printf("Child sent message to parent.\n");
+
+        // Close the write end because the child has finished sending data
+        close(fd[1]);
+
+        printf("Child process completed.\n");
+
+        // Terminate the child process
+        exit(0);
+    }
+
+    // If fork() returns a positive value, this code runs in the Parent Process
+    else
+    {
+        // -------------------- PARENT PROCESS --------------------
+
+        // Parent does not need to write into the pipe
+        // So close the write end (fd[1])
+        close(fd[1]);
+
+        // Display that the parent is waiting for the child's message
+        printf("Parent is waiting for child...\n");
+
+        // -------------------- RECEIVE MESSAGE --------------------
+
+        // read() receives data from the pipe
+        // fd[0] is the read end of the pipe
+        // buffer stores the received message
+        // sizeof(buffer) specifies the maximum number of bytes to read
+        // read() waits until data is available or the pipe reaches EOF
+        read(fd[0], buffer, sizeof(buffer));
+
+        // Display the message received from the child
+        printf("Message received: %s\n", buffer);
+
+        // Close the read end after receiving the message
+        close(fd[0]);
+
+        // wait(NULL) makes the parent wait until the child terminates
+        // NULL means we are not collecting the child's exit status
+        wait(NULL);
+
+        // Display that the child process has terminated
+        printf("Child terminated.\n");
+
+        printf("Parent process completed.\n");
+    }
+
+    return 0;  // Successfully terminate the parent process
+}
+
+nano ipc.c
+
+Compile:
+gcc ipc.c -o ipc
+
+Execute:
+./ipc

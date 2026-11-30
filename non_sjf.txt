@@ -1,0 +1,155 @@
+// SJF (Shortest Job First) - Non-Preemptive Scheduling
+// The process with the shortest Burst Time gets executed first.
+// Once a process starts, it runs completely without interruption.
+
+#include <iostream>
+using namespace std;
+
+int main() {
+
+    // n = total number of processes
+    int n;
+
+    // Ask the user to enter the number of processes
+    cout << "Enter number of processes: ";
+    cin >> n;
+
+    // Arrays to store scheduling information of each process
+    int at[20], bt[20], ct[20], tat[20], wt[20], rt[20];
+
+    // start[] stores the starting time of each process
+    // p[] stores the original process number (P1, P2, P3...)
+    // completed[] tells whether a process has finished or not
+    // Initially, all processes are marked as not completed (0)
+    int start[20], p[20], completed[20] = {0};
+
+    // -------------------- INPUT --------------------
+
+    for (int i = 0; i < n; i++) {
+
+        // Assign the original process number
+        p[i] = i + 1;
+
+        // Take Arrival Time and Burst Time from the user
+        cout << "Enter Arrival Time and Burst Time of P" << p[i] << ": ";
+        cin >> at[i] >> bt[i];
+    }
+
+    // time = current CPU time, initially 0
+    // count = number of processes that have completed execution
+    int time = 0, count = 0;
+
+    // Continue scheduling until all processes are completed
+    while (count < n) {
+
+        // shortest stores the index of the process
+        // having the shortest Burst Time
+        // -1 means no suitable process has been found yet
+        int shortest = -1;
+
+        // -------------------- FIND SHORTEST PROCESS --------------------
+
+        // Check all processes to find the shortest available process
+        for (int i = 0; i < n; i++) {
+
+            // A process can be selected only if:
+            // 1. Its Arrival Time is less than or equal to current time
+            // 2. It has not completed yet
+            if (at[i] <= time && completed[i] == 0) {
+
+                // If this is the first available process,
+                // select it as the shortest process
+                // Otherwise, compare its Burst Time with the selected process
+                if (shortest == -1 || bt[i] < bt[shortest]) {
+
+                    // Store the index of the process with shorter Burst Time
+                    shortest = i;
+                }
+            }
+        }
+
+        // -------------------- CPU IDLE CONDITION --------------------
+
+        // If shortest is still -1, no process has arrived yet
+        if (shortest == -1) {
+
+            // Increase CPU time until a process arrives
+            time++;
+
+            // Go back to the beginning of the while loop
+            continue;
+        }
+
+        // -------------------- EXECUTE SELECTED PROCESS --------------------
+
+        // Store the starting time of the selected process
+        start[shortest] = time;
+
+        // Execute the process completely
+        // Add its Burst Time to the current CPU time
+        time = time + bt[shortest];
+
+        // Completion Time = time at which the process finishes
+        ct[shortest] = time;
+
+        // Turnaround Time = Completion Time - Arrival Time
+        // It is the total time spent by the process in the system
+        tat[shortest] = ct[shortest] - at[shortest];
+
+        // Waiting Time = Turnaround Time - Burst Time
+        // It is the total time the process waits before execution
+        wt[shortest] = tat[shortest] - bt[shortest];
+
+        // Response Time = Starting Time - Arrival Time
+        // It tells how long the process waited before getting CPU first
+        rt[shortest] = start[shortest] - at[shortest];
+
+        // Mark the selected process as completed
+        completed[shortest] = 1;
+
+        // Increase the count of completed processes
+        count++;
+    }
+
+    // -------------------- CALCULATE AVERAGES --------------------
+
+    // Variables to store total waiting, turnaround and response times
+    // float allows the average values to contain decimal numbers
+    float avgWT = 0, avgTAT = 0, avgRT = 0;
+
+    // Display the output table headings
+    cout << "\nProcess\tAT\tBT\tCT\tTAT\tWT\tRT\n";
+
+    // Display the details of every process
+    for (int i = 0; i < n; i++) {
+
+        // Print process number and its scheduling information
+        cout << "P" << p[i] << "\t"
+             << at[i] << "\t"
+             << bt[i] << "\t"
+             << ct[i] << "\t"
+             << tat[i] << "\t"
+             << wt[i] << "\t"
+             << rt[i] << endl;
+
+        // Add the current process's Waiting Time to the total
+        avgWT += wt[i];
+
+        // Add the current process's Turnaround Time to the total
+        avgTAT += tat[i];
+
+        // Add the current process's Response Time to the total
+        avgRT += rt[i];
+    }
+
+    // Calculate and display Average Waiting Time
+    cout << "\nAverage Waiting Time: " << avgWT / n;
+
+    // Calculate and display Average Turnaround Time
+    cout << "\nAverage Turnaround Time: " << avgTAT / n;
+
+    // Calculate and display Average Response Time
+    cout << "\nAverage Response Time: " << avgRT / n;
+
+    return 0;  // Successfully terminate the program
+}

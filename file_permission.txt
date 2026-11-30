@@ -1,0 +1,67 @@
+File permission
+
+
+#!/bin/bash
+
+while true
+do
+    echo "----- PERMISSION MENU -----"
+    echo "1. Check Permission"
+    echo "2. Read Permission"
+    echo "3. Write Permission"
+    echo "4. Execute Permission"
+    echo "5. Full Permission"
+    echo "6. Change Owner"
+    echo "7. Exit"
+
+    read -p "Enter choice: " ch
+
+    case $ch in
+        1)
+            read -p "Enter file name: " f
+            ls -l "$f"
+            ;;
+        2)
+            read -p "Enter file name: " f
+            chmod u+r "$f"
+            echo "Read permission added"
+            ;;
+        3)
+            read -p "Enter file name: " f
+            chmod u+w "$f"
+            echo "Write permission added"
+            ;;
+        4)
+            read -p "Enter file name: " f
+            chmod u+x "$f"
+            echo "Execute permission added"
+            ;;
+        5)
+            read -p "Enter file name: " f
+            chmod u+rwx "$f"
+            echo "Full permission added"
+            ;;
+        6)
+            read -p "Enter file name: " f
+            read -p "Enter owner name: " o
+            sudo chown "$o" "$f"
+            echo "Owner changed"
+            ;;
+        7)
+            exit
+            ;;
+        *)
+            echo "Invalid choice"
+            ;;
+    esac
+done
+
+mkdir OS_Practicals
+
+cd OS_Practicals
+
+nano file_permission.sh
+
+chmod +x file_permission.sh
+
+./file_permission.sh

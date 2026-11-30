@@ -1,0 +1,194 @@
+// Producer-Consumer Problem using Threads and Semaphores
+// Producers generate items and put them into a shared buffer.
+// Consumers take items from that buffer and consume them.
+// Semaphores control access and prevent buffer overflow or underflow.
+
+#include <stdio.h>      // Provides printf()
+#include <pthread.h>    // Provides thread creation and management
+#include <semaphore.h>  // Provides semaphore functions
+#include <unistd.h>     // Provides sleep()
+
+// SIZE = maximum capacity of the shared buffer
+#define SIZE 5
+
+// N = number of producer threads and consumer threads
+#define N 2
+
+// ITEMS = number of items produced by each producer
+#define ITEMS 4
+
+// Shared buffer where producers store items
+// Consumers take items from this same buffer
+int buffer[SIZE];
+
+// in = position where the next item will be inserted
+// out = position from where the next item will be removed
+int in = 0;
+int out = 0;
+
+// Three semaphores used to control the shared buffer
+// empty = counts the number of empty spaces
+// full = counts the number of filled spaces
+// mutex = allows only one thread to access the buffer at a time
+sem_t empty, full, mutex;
+
+
+// -------------------- PRODUCER FUNCTION --------------------
+
+// This function is executed by every producer thread
+void* producer(void* arg) {
+
+    // Convert the received argument into an integer pointer
+    // *arg gives the ID of the current producer
+    int id = *(int*)arg;
+
+    // Each producer produces ITEMS number of items
+    for (int i = 0; i < ITEMS; i++) {
+
+        // Generate a unique item using producer ID and loop number
+        // Example: Producer 1 produces 101, 102, 103, 104
+        int item = id * 100 + i + 1;
+
+        // Wait until at least one empty space is available
+        // If the buffer is full, the producer waits here
+        sem_wait(&empty);
+
+        // Lock the buffer so another thread cannot access it simultaneously
+        sem_wait(&mutex);
+
+        // Insert the newly produced item at the current 'in' position
+        buffer[in] = item;
+
+        // Display which producer created which item
+        printf("Producer %d produced: %d\n", id, item);
+
+        // Move to the next buffer position
+        // % SIZE makes the position return to 0 after the last slot
+        in = (in + 1) % SIZE;
+
+        // Unlock the buffer so another thread can access it
+        sem_post(&mutex);
+
+        // Increase the count of filled spaces
+        // This tells consumers that an item is available
+        sem_post(&full);
+
+        // Pause this producer for 1 second
+        sleep(1);
+    }
+
+    // End the producer thread
+    return NULL;
+}
+
+
+// -------------------- CONSUMER FUNCTION --------------------
+
+// This function is executed by every consumer thread
+void* consumer(void* arg) {
+
+    // Get the ID of the current consumer
+    int id = *(int*)arg;
+
+    // Each consumer consumes ITEMS number of items
+    // (N * ITEMS) / N = ITEMS = 4
+    for (int i = 0; i < (N * ITEMS) / N; i++) {
+
+        // Wait until at least one item is available in the buffer
+        // If the buffer is empty, the consumer waits here
+        sem_wait(&full);
+
+        // Lock the buffer to prevent simultaneous access
+        sem_wait(&mutex);
+
+        // Remove the item from the current 'out' position
+        int item = buffer[out];
+
+        // Display which consumer consumed which item
+        printf("Consumer %d consumed: %d\n", id, item);
+
+        // Move to the next buffer position
+        // % SIZE makes the position return to 0 after the last slot
+        out = (out + 1) % SIZE;
+
+        // Unlock the buffer after removing the item
+        sem_post(&mutex);
+
+        // Increase the count of empty spaces
+        // This tells producers that a free space is available
+        sem_post(&empty);
+
+        // Pause this consumer for 1 second
+        sleep(1);
+    }
+
+    // End the consumer thread
+    return NULL;
+}
+
+
+// -------------------- MAIN FUNCTION --------------------
+
+int main() {
+
+    // Arrays to store the thread IDs
+    // p[] = producer threads
+    // c[] = consumer threads
+    pthread_t p[N], c[N];
+
+    // IDs passed to producer threads
+    int pid[N] = {1, 2};
+
+    // IDs passed to consumer threads
+    int cid[N] = {1, 2};
+
+    // -------------------- INITIALIZE SEMAPHORES --------------------
+
+    // Initialize empty semaphore with SIZE (5)
+    // Initially, all 5 buffer positions are empty
+    sem_init(&empty, 0, SIZE);
+
+    // Initialize full semaphore with 0
+    // Initially, no items are present in the buffer
+    sem_init(&full, 0, 0);
+
+    // Initialize mutex semaphore with 1
+    // Initially, the buffer is available for one thread to access
+    sem_init(&mutex, 0, 1);
+
+    // -------------------- CREATE PRODUCER THREADS --------------------
+
+    // Create N producer threads
+    for (int i = 0; i < N; i++)
+        pthread_create(&p[i], NULL, producer, &pid[i]);
+
+    // -------------------- CREATE CONSUMER THREADS --------------------
+
+    // Create N consumer threads
+    for (int i = 0; i < N; i++)
+        pthread_create(&c[i], NULL, consumer, &cid[i]);
+
+    // -------------------- WAIT FOR PRODUCERS --------------------
+
+    // Main thread waits until all producer threads finish
+    for (int i = 0; i < N; i++)
+        pthread_join(p[i], NULL);
+
+    // -------------------- WAIT FOR CONSUMERS --------------------
+
+    // Main thread waits until all consumer threads finish
+    for (int i = 0; i < N; i++)
+        pthread_join(c[i], NULL);
+
+    // Display when all threads have completed
+    printf("\nAll items produced and consumed!\n");
+
+    // -------------------- DESTROY SEMAPHORES --------------------
+
+    // Release semaphore resources after all threads finish
+    sem_destroy(&empty);
+    sem_destroy(&full);
+    sem_destroy(&mutex);
+
+    return 0;  // Successfully terminate the program
+}

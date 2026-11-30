@@ -1,0 +1,42 @@
+Disk Space Usage
+
+
+#!/bin/bash
+
+# Menu for disk space usage
+
+while true
+do
+    echo "1. Display Disk Space"
+    echo "2. Exit"
+
+    read -p "Enter choice: " ch
+
+    case $ch in
+        1)
+            echo "Disk Space Details:"
+            df -h
+            ;;
+        2)
+            echo "Exiting..."
+            exit
+            ;;
+        *)
+            echo "Invalid choice"
+            ;;
+    esac
+done
+
+mkdir OS_Practicals
+
+cd OS_Practicals
+
+nano disk.sh
+
+cat disk.sh
+
+chmod +x disk.sh
+
+./disk.sh
+
+directly without chmod (bash disk.sh)

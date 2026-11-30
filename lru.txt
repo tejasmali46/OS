@@ -1,0 +1,141 @@
+// LRU (Least Recently Used) Page Replacement Algorithm
+// It replaces the page that was used least recently.
+
+#include <iostream>
+using namespace std;
+
+int main() {
+
+    // n = total number of pages
+    // f = total number of frames in memory
+    // fault = counts the total number of page faults
+    // time = keeps track of when each page is accessed
+    int n, f, fault = 0, time = 0;
+
+    // Take the total number of pages from the user
+    cout << "Enter number of pages: ";
+    cin >> n;
+
+    // Array to store the page reference string
+    // It contains the order in which pages are requested
+    int pages[n];
+
+    // Take all page numbers as input
+    cout << "Enter page reference string: ";
+    for (int i = 0; i < n; i++)
+        cin >> pages[i];
+
+    // Take the number of available memory frames
+    cout << "Enter number of frames: ";
+    cin >> f;
+
+    // frames[] stores the pages currently present in memory
+    // lastUsed[] stores the last time each frame's page was accessed
+    int frames[f], lastUsed[f];
+
+    // Initially, all frames are empty
+    // -1 represents an empty frame
+    // lastUsed is initialized to 0 because no page has been accessed yet
+    for (int i = 0; i < f; i++) {
+        frames[i] = -1;
+        lastUsed[i] = 0;
+    }
+
+    // Display the output table headings
+    cout << "\nPage\tFrames\t\tStatus\n";
+
+    // Process each requested page one by one
+    for (int i = 0; i < n; i++) {
+
+        // Initially assume the requested page is not present
+        bool found = false;
+
+        // pos stores the frame position where the page is found
+        // -1 means the page has not been found yet
+        int pos = -1;
+
+        // Increase time for every new page request
+        time++;
+
+        // Search for the requested page in all frames
+        for (int j = 0; j < f; j++) {
+
+            // Check whether the requested page is already in memory
+            if (frames[j] == pages[i]) {
+
+                // Page is already present, so it is a HIT
+                found = true;
+
+                // Store the position of the frame containing the page
+                pos = j;
+
+                // No need to check the remaining frames
+                break;
+            }
+        }
+
+        // If the page is already present in memory
+        if (found) {
+
+            // Update its last-used time because it has just been accessed
+            lastUsed[pos] = time;
+        }
+
+        // If the page is not present, a page fault occurs
+        else {
+
+            // Initially assume frame 0 is the frame to replace
+            int replace = 0;
+
+            // Find which frame contains the least recently used page
+            for (int j = 0; j < f; j++) {
+
+                // If an empty frame is available, use it first
+                if (frames[j] == -1) {
+                    replace = j;
+
+                    // Empty frame found, so no replacement is needed
+                    break;
+                }
+
+                // Compare last-used times
+                // The smaller time means that page was used longer ago
+                if (lastUsed[j] < lastUsed[replace])
+                    replace = j;
+            }
+
+            // Insert the new page into the selected frame
+            // If all frames are full, the least recently used page is replaced
+            frames[replace] = pages[i];
+
+            // Update the last-used time of the newly inserted page
+            lastUsed[replace] = time;
+
+            // Increase the total page fault count
+            fault++;
+        }
+
+        // Display the currently requested page
+        cout << pages[i] << "\t";
+
+        // Display the current contents of all memory frames
+        for (int j = 0; j < f; j++) {
+
+            // Display a dash if the frame is empty
+            if (frames[j] == -1)
+                cout << "- ";
+
+            // Otherwise, display the page stored in that frame
+            else
+                cout << frames[j] << " ";
+        }
+
+        // Display HIT if page was found, otherwise display FAULT
+        cout << "\t" << (found ? "HIT" : "FAULT") << endl;
+    }
+
+    // Display the total number of page faults
+    cout << "\nTotal Page Faults = " << fault;
+
+    return 0;  // Successfully terminate the program
+}

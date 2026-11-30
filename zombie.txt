@@ -1,0 +1,26 @@
+
+#include <stdio.h>
+#include <stdlib.h>
+#include <unistd.h>
+#include <sys/wait.h>
+
+int main()
+{
+    pid_t pid = fork();
+
+    if (pid == 0)
+    {
+        printf("Child process terminated.\n");
+        exit(0);
+    }
+    else if (pid > 0)
+    {
+        printf("Parent is sleeping...\n");
+        sleep(10);
+
+        wait(NULL);
+        printf("Child status collected.\n");
+    }
+
+    return 0;
+}

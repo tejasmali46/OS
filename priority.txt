@@ -1,0 +1,122 @@
+// Priority Scheduling – Non-Preemptive
+// The process with the highest priority gets executed first.
+// In this program, a smaller priority number means higher priority.
+// Once a process starts, it runs completely without interruption.
+
+#include <stdio.h>
+
+int main()
+{
+    // n = total number of processes
+    // i = loop variable
+    // time = current CPU time
+    // done = number of processes completed
+    // pos = position of the selected process
+    int n, i, time = 0, done = 0, pos;
+
+    // at[] = Arrival Time of each process
+    // bt[] = Burst Time of each process
+    // pr[] = Priority of each process
+    int at[20], bt[20], pr[20];
+
+    // ct[] = Completion Time
+    // tat[] = Turnaround Time
+    // wt[] = Waiting Time
+    int ct[20], tat[20], wt[20];
+
+    // completed[] tells whether a process has finished or not
+    // Initially, all processes are marked as not completed (0)
+    int completed[20] = {0};
+
+    // -------------------- INPUT --------------------
+
+    // Ask the user to enter the number of processes
+    printf("Enter number of processes: ");
+    scanf("%d", &n);
+
+    // Take Arrival Time, Burst Time and Priority of every process
+    for (i = 0; i < n; i++)
+    {
+        printf("Enter AT, BT and Priority for P%d: ", i + 1);
+
+        // Store AT, BT and Priority in their respective arrays
+        scanf("%d%d%d", &at[i], &bt[i], &pr[i]);
+    }
+
+    // -------------------- PRIORITY SCHEDULING --------------------
+
+    // Continue until all processes have completed execution
+    while (done < n)
+    {
+        // pos stores the index of the highest-priority available process
+        // -1 means no suitable process has been selected yet
+        pos = -1;
+
+        // Check all processes to find the highest-priority process
+        for (i = 0; i < n; i++)
+        {
+            // Select only processes that:
+            // 1. Have not completed yet
+            // 2. Have already arrived (AT <= current time)
+            if (!completed[i] && at[i] <= time)
+            {
+                // If no process is selected, select the current process
+                // Otherwise, compare priority values
+                // Smaller priority number means higher priority
+                if (pos == -1 || pr[i] < pr[pos])
+                    pos = i;
+            }
+        }
+
+        // -------------------- CPU IDLE CONDITION --------------------
+
+        // If pos is -1, no process has arrived or is available
+        if (pos == -1)
+        {
+            // CPU remains idle, so increase the current time
+            time++;
+
+            // Skip the remaining code and check again
+            continue;
+        }
+
+        // -------------------- EXECUTE SELECTED PROCESS --------------------
+
+        // Execute the selected process completely
+        // Add its Burst Time to the current CPU time
+        time += bt[pos];
+
+        // Completion Time = current CPU time after execution
+        ct[pos] = time;
+
+        // Turnaround Time = Completion Time - Arrival Time
+        tat[pos] = ct[pos] - at[pos];
+
+        // Waiting Time = Turnaround Time - Burst Time
+        wt[pos] = tat[pos] - bt[pos];
+
+        // Mark the selected process as completed
+        completed[pos] = 1;
+
+        // Increase the number of completed processes
+        done++;
+    }
+
+    // -------------------- DISPLAY RESULT --------------------
+
+    // Display the output table headings
+    printf("\nP\tAT\tBT\tPR\tCT\tTAT\tWT\n");
+
+    // Display the details of all processes
+    for (i = 0; i < n; i++)
+        printf("P%d\t%d\t%d\t%d\t%d\t%d\t%d\n",
+
+               // Display process number, Arrival Time and Burst Time
+               i + 1, at[i], bt[i], pr[i],
+
+               // Display Priority, Completion Time,
+               // Turnaround Time and Waiting Time
+               ct[i], tat[i], wt[i]);
+
+    return 0;  // Successfully terminate the program
+}

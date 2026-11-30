@@ -1,0 +1,164 @@
+// Readers-Writers Problem using Threads, Mutex and Semaphore
+// Multiple readers can read simultaneously.
+// Only one writer can access and modify shared data at a time.
+
+#include <stdio.h>      // Provides printf()
+#include <pthread.h>    // Provides thread creation and mutex functions
+#include <semaphore.h>  // Provides semaphore functions
+#include <unistd.h>     // Provides sleep() if required
+
+// readers = counts how many readers are currently reading
+// data = shared variable that writers can modify and readers can access
+int readers = 0;
+int data = 0;
+
+// Mutex protects the readers counter from simultaneous modifications
+pthread_mutex_t mutex;
+
+// Semaphore controls access to the shared data
+// Writers need this semaphore, and the first reader locks it
+sem_t wrt;
+
+
+// -------------------- READER FUNCTION --------------------
+
+// This function is executed by every reader thread
+void *reader(void *arg)
+{
+    // Convert the received argument into an integer pointer
+    // *arg gives the ID of the current reader
+    int id = *(int *)arg;
+
+    // Lock the mutex before modifying the readers counter
+    pthread_mutex_lock(&mutex);
+
+    // Increase the number of active readers
+    readers++;
+
+    // If this is the first reader, block writers from accessing shared data
+    if (readers == 1)
+        sem_wait(&wrt);
+
+    // Unlock the mutex so another reader can update the counter
+    pthread_mutex_unlock(&mutex);
+
+    // Read and display the shared data
+    // Multiple readers can execute this part simultaneously
+    printf("Reader %d reads data = %d\n", id, data);
+
+    // Lock the mutex again before decreasing the readers counter
+    pthread_mutex_lock(&mutex);
+
+    // One reader has finished reading, so decrease the reader count
+    readers--;
+
+    // If this is the last reader, allow writers to access shared data
+    if (readers == 0)
+        sem_post(&wrt);
+
+    // Unlock the mutex after updating the readers counter
+    pthread_mutex_unlock(&mutex);
+
+    // Finish the reader thread
+    return NULL;
+}
+
+
+// -------------------- WRITER FUNCTION --------------------
+
+// This function is executed by every writer thread
+void *writer(void *arg)
+{
+    // Get the ID of the current writer
+    int id = *(int *)arg;
+
+    // Wait until the shared data is available for writing
+    // If another writer or readers are using it, this writer waits
+    sem_wait(&wrt);
+
+    // Modify the shared data by increasing its value by 1
+    data++;
+
+    // Display the writer ID and updated data value
+    printf("Writer %d writes data = %d\n", id, data);
+
+    // Release the semaphore after writing is completed
+    // Now another writer or a reader group can access the data
+    sem_post(&wrt);
+
+    // Finish the writer thread
+    return NULL;
+}
+
+
+// -------------------- MAIN FUNCTION --------------------
+
+int main()
+{
+    // Create arrays to store thread IDs
+    // r[5] = 5 reader threads
+    // w[3] = 3 writer threads
+    pthread_t r[5], w[3];
+
+    // Store IDs of all five readers
+    int rid[5];
+
+    // Store IDs of all three writers
+    int wid[3], i;
+
+    // -------------------- INITIALIZE SYNCHRONIZATION --------------------
+
+    // Initialize the mutex
+    // Initially, the mutex is unlocked
+    pthread_mutex_init(&mutex, NULL);
+
+    // Initialize the semaphore with value 1
+    // 0 means it is shared between threads of the same process
+    // 1 means the resource is initially available
+    sem_init(&wrt, 0, 1);
+
+    // -------------------- CREATE READER THREADS --------------------
+
+    // Create five reader threads
+    for (i = 0; i < 5; i++)
+    {
+        // Assign reader IDs starting from 1
+        rid[i] = i + 1;
+
+        // Create a reader thread and pass its ID
+        pthread_create(&r[i], NULL, reader, &rid[i]);
+    }
+
+    // -------------------- CREATE WRITER THREADS --------------------
+
+    // Create three writer threads
+    for (i = 0; i < 3; i++)
+    {
+        // Assign writer IDs starting from 1
+        wid[i] = i + 1;
+
+        // Create a writer thread and pass its ID
+        pthread_create(&w[i], NULL, writer, &wid[i]);
+    }
+
+    // -------------------- WAIT FOR ALL THREADS --------------------
+
+    // Wait until all five reader threads finish
+    for (i = 0; i < 5; i++)
+        pthread_join(r[i], NULL);
+
+    // Wait until all three writer threads finish
+    for (i = 0; i < 3; i++)
+        pthread_join(w[i], NULL);
+
+    // Destroy the semaphore after all threads have finished
+    sem_destroy(&wrt);
+
+    // Destroy the mutex and release its resources
+    pthread_mutex_destroy(&mutex);
+
+    // Display the final completion message
+    printf("All readers and writers completed\n");
+
+    return 0;  // Successfully terminate the program
+}
